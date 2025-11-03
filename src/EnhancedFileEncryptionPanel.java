@@ -32,27 +32,39 @@ class FileEncryptionPanel extends JPanel {
         initializeComponents(primary, secondary, accent, danger, bgColor, cardColor);
     }
 
+    private Image backgroundImage; // Change from ImageIcon to Image
+
     private void loadBackgroundImage() {
         try {
             java.net.URL imageURL = getClass().getResource("/background.gif");
             if (imageURL != null) {
-                backgroundGif = new ImageIcon(imageURL);
+                backgroundImage = new ImageIcon(imageURL).getImage();
             } else {
-                System.out.println("Warning: background.gif not found in resources");
+                // Try alternative locations
+                try {
+                    backgroundImage = new ImageIcon("background.gif").getImage();
+                } catch (Exception e1) {
+                    try {
+                        backgroundImage = new ImageIcon("src/background.gif").getImage();
+                    } catch (Exception e2) {
+                        System.out.println("Warning: background.gif not found");
+                        backgroundImage = null;
+                    }
+                }
             }
         } catch (Exception e) {
-            System.out.println("Error loading background GIF: " + e.getMessage());
+            System.out.println("Error loading background: " + e.getMessage());
+            backgroundImage = null;
         }
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (backgroundGif != null) {
-            Graphics2D g2d = (Graphics2D) g.create();
-            g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
-            g2d.drawImage(backgroundGif.getImage(), 0, 0, getWidth(), getHeight(), this);
-            g2d.dispose();
+        if (backgroundImage != null) {
+            Graphics2D g2d = (Graphics2D) g;
+            // Draw background image scaled to fit the panel
+            g2d.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
         }
     }
 
