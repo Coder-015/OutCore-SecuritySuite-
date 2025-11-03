@@ -4,8 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class User {
-    private String username;
-    private String passwordHash;
     private static final String USER_DATA_FILE = "users.dat";
     private static Map<String, String> users = new HashMap<>();
 
@@ -13,14 +11,9 @@ public class User {
         loadUsers();
     }
 
-    public User(String username, String password) {
-        this.username = username;
-        this.passwordHash = hashPassword(password);
-    }
-
     public static boolean register(String username, String password) {
         if (users.containsKey(username)) {
-            return false; // User already exists
+            return false;
         }
 
         String passwordHash = hashPassword(password);
@@ -31,7 +24,7 @@ public class User {
 
     public static boolean login(String username, String password) {
         if (!users.containsKey(username)) {
-            return false; // User doesn't exist
+            return false;
         }
 
         String storedHash = users.get(username);
@@ -58,7 +51,6 @@ public class User {
         try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(USER_DATA_FILE))) {
             users = (Map<String, String>) ois.readObject();
         } catch (FileNotFoundException e) {
-            // First run, no users file yet
             users = new HashMap<>();
         } catch (Exception e) {
             System.out.println("Error loading users: " + e.getMessage());

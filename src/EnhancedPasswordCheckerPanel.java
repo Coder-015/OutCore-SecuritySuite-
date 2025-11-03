@@ -3,11 +3,6 @@ import javax.swing.border.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.regex.*;
-import java.security.MessageDigest;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -110,25 +105,21 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         buttonPanel.setOpaque(false);
 
-        generateBtn = new JButton("🎲 Generate");
-        checkBreachBtn = new JButton("🔍 Check Breach");
-        saveBtn = new JButton("💾 Save");
-        JButton checkButton = new JButton("🔐 Analyze Password");
+        generateBtn = new JButton("Generate Strong Password");
+        checkBreachBtn = new JButton("Check Data Breaches");
+        saveBtn = new JButton("Save to History");
 
         styleButton(generateBtn, secondary, textColor);
         styleButton(checkBreachBtn, accent, textColor);
         styleButton(saveBtn, primary, textColor);
-        styleButton(checkButton, accent, textColor);
 
         generateBtn.addActionListener(e -> generateStrongPassword());
         checkBreachBtn.addActionListener(e -> checkPasswordBreach());
         saveBtn.addActionListener(e -> savePasswordToHistory());
-        checkButton.addActionListener(e -> checkPasswordStrength());
 
         buttonPanel.add(generateBtn);
         buttonPanel.add(checkBreachBtn);
         buttonPanel.add(saveBtn);
-        buttonPanel.add(checkButton);
 
         gbc.gridy = 3; gbc.gridwidth = 2;
         inputPanel.add(buttonPanel, gbc);
@@ -151,7 +142,7 @@ class EnhancedPasswordCheckerPanel extends JPanel {
             }
         });
 
-        JButton clearHistoryBtn = new JButton("Clear");
+        JButton clearHistoryBtn = new JButton("Clear History");
         styleButton(clearHistoryBtn, danger, textColor);
         clearHistoryBtn.addActionListener(e -> clearHistory());
 
@@ -170,10 +161,11 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         strengthBar = new JProgressBar(0, 100);
         strengthBar.setPreferredSize(new Dimension(300, 25));
         strengthBar.setStringPainted(true);
+        strengthBar.setString("Enter password to analyze");
 
-        strengthLabel = new JLabel("Enter a password to check strength");
+        strengthLabel = new JLabel("Password strength will appear here");
         strengthLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        strengthLabel.setForeground(textColor);
+        strengthLabel.setForeground(Color.GRAY);
         strengthLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         strengthPanel.add(strengthLabel);
@@ -194,30 +186,12 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         feedbackArea.setFont(new Font("Consolas", Font.PLAIN, 12));
         feedbackArea.setBackground(cardColor);
         feedbackArea.setForeground(textColor);
+        feedbackArea.setText("Enter a password to see detailed analysis...");
         JScrollPane feedbackScroll = new JScrollPane(feedbackArea);
         feedbackScroll.getVerticalScrollBar().setUnitIncrement(16);
 
         analysisPanel.add(analysisLabel, BorderLayout.NORTH);
         analysisPanel.add(feedbackScroll, BorderLayout.CENTER);
-
-        // Time to crack panel
-        JPanel crackTimePanel = createCardPanel(cardColor, textColor);
-        crackTimePanel.setLayout(new BorderLayout());
-
-        JLabel crackTimeLabel = new JLabel("Time to Crack Estimation");
-        crackTimeLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        crackTimeLabel.setForeground(textColor);
-
-        JTextArea crackTimeArea = new JTextArea();
-        crackTimeArea.setEditable(false);
-        crackTimeArea.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        crackTimeArea.setBackground(cardColor);
-        crackTimeArea.setForeground(textColor);
-        crackTimeArea.setText("Password analysis will show estimated crack time...");
-        crackTimeArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-
-        crackTimePanel.add(crackTimeLabel, BorderLayout.NORTH);
-        crackTimePanel.add(crackTimeArea, BorderLayout.CENTER);
 
         // Add components to content panel
         contentPanel.add(title);
@@ -229,8 +203,6 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         contentPanel.add(strengthPanel);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 15)));
         contentPanel.add(analysisPanel);
-        contentPanel.add(Box.createRigidArea(new Dimension(0, 15)));
-        contentPanel.add(crackTimePanel);
 
         updateHistoryCombo();
     }
@@ -238,10 +210,11 @@ class EnhancedPasswordCheckerPanel extends JPanel {
     private void checkPasswordStrength() {
         char[] password = passwordField.getPassword();
         if (password.length == 0) {
-            strengthLabel.setText("Please enter a password");
+            strengthLabel.setText("Enter password to analyze");
             strengthLabel.setForeground(Color.GRAY);
             strengthBar.setValue(0);
-            feedbackArea.setText("");
+            strengthBar.setString("Enter password to analyze");
+            feedbackArea.setText("Enter a password to see detailed analysis...");
             return;
         }
 
@@ -249,35 +222,45 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         int score = calculatePasswordScore(pass);
         String strength = getStrengthLevel(score);
         Color color = getStrengthColor(strength);
-        String crackTime = estimateCrackTime(score, pass.length());
+        String crackTime = estimateCrackTime(pass);
 
         strengthBar.setValue(score);
         strengthBar.setForeground(color);
-        strengthLabel.setText("Strength: " + strength + " | " + crackTime);
+        strengthBar.setString(strength + " (" + score + "%)");
+        strengthLabel.setText("Crack Time: " + crackTime);
         strengthLabel.setForeground(color);
 
         // Generate detailed feedback
         StringBuilder feedback = new StringBuilder();
-        feedback.append("=== PASSWORD ANALYSIS REPORT ===\n\n");
+        feedback.append("PASSWORD ANALYSIS REPORT\n");
+        feedback.append("========================\n\n");
 
-        feedback.append("📊 BASIC METRICS:\n");
+        feedback.append("BASIC METRICS:\n");
         feedback.append("• Length: ").append(pass.length()).append(" characters\n");
-        feedback.append("• Score: ").append(score).append("/100\n");
-        feedback.append("• Strength: ").append(strength).append("\n");
+        feedback.append("• Strength Score: ").append(score).append("/100\n");
+        feedback.append("• Security Level: ").append(strength).append("\n");
         feedback.append("• Estimated Crack Time: ").append(crackTime).append("\n\n");
 
-        feedback.append("🔍 DETAILED ANALYSIS:\n");
+        feedback.append("COMPOSITION ANALYSIS:\n");
         feedback.append(generateDetailedFeedback(pass)).append("\n");
 
-        feedback.append("💡 RECOMMENDATIONS:\n");
+        feedback.append("SECURITY RECOMMENDATIONS:\n");
         if (score >= 80) {
-            feedback.append("✅ Excellent password! No changes needed.\n");
+            feedback.append("• Excellent password security\n");
+            feedback.append("• No immediate changes needed\n");
         } else if (score >= 60) {
-            feedback.append("⚠️ Good password. Consider adding special characters.\n");
+            feedback.append("• Good password foundation\n");
+            feedback.append("• Consider adding special characters\n");
+            feedback.append("• Increase length to 12+ characters\n");
         } else if (score >= 40) {
-            feedback.append("❌ Moderate password. Improve length and complexity.\n");
+            feedback.append("• Moderate security level\n");
+            feedback.append("• Add uppercase letters and numbers\n");
+            feedback.append("• Use special characters\n");
+            feedback.append("• Increase length to 12+ characters\n");
         } else {
-            feedback.append("🚨 Weak password! Immediate change recommended.\n");
+            feedback.append("• Weak password detected\n");
+            feedback.append("• Immediate change recommended\n");
+            feedback.append("• Use our password generator\n");
         }
 
         feedbackArea.setText(feedback.toString());
@@ -286,32 +269,34 @@ class EnhancedPasswordCheckerPanel extends JPanel {
     private int calculatePasswordScore(String password) {
         int score = 0;
 
-        // Length (max 25 points)
-        if (password.length() >= 8) score += 15;
+        // Length scoring (max 30 points)
+        if (password.length() >= 8) score += 10;
         if (password.length() >= 12) score += 10;
-        if (password.length() >= 16) score += 5;
+        if (password.length() >= 16) score += 10;
 
-        // Character variety (max 45 points)
-        if (Pattern.compile("[a-z]").matcher(password).find()) score += 8;
-        if (Pattern.compile("[A-Z]").matcher(password).find()) score += 8;
-        if (Pattern.compile("[0-9]").matcher(password).find()) score += 8;
-        if (Pattern.compile("[^a-zA-Z0-9]").matcher(password).find()) score += 12;
+        // Character variety (max 50 points)
+        if (Pattern.compile("[a-z]").matcher(password).find()) score += 10;
+        if (Pattern.compile("[A-Z]").matcher(password).find()) score += 10;
+        if (Pattern.compile("[0-9]").matcher(password).find()) score += 10;
+        if (Pattern.compile("[^a-zA-Z0-9]").matcher(password).find()) score += 15;
 
         // Bonus for all character types (max 15 points)
         if (Pattern.compile("(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9])").matcher(password).find())
             score += 15;
 
-        // Entropy calculation bonus (max 15 points)
+        // Entropy bonus (max 15 points)
         double entropy = calculateEntropy(password);
-        score += (int)(entropy / 2);
+        if (entropy > 60) score += 15;
+        else if (entropy > 40) score += 10;
+        else if (entropy > 20) score += 5;
 
-        // Penalties
-        if (password.length() < 8) score -= 10;
-        if (Pattern.compile("(.)\\1{2,}").matcher(password).find()) score -= 10;
-        if (Pattern.compile("(123|abc|password|admin|qwerty|123456|letmein|welcome)").matcher(password.toLowerCase()).find())
-            score -= 15;
-        if (hasSequentialChars(password, 3)) score -= 8;
-        if (isCommonPattern(password)) score -= 12;
+        // Penalties for weak patterns
+        if (password.length() < 8) score -= 20;
+        if (Pattern.compile("(.)\\1{2,}").matcher(password).find()) score -= 15;
+        if (Pattern.compile("(123|abc|password|admin|qwerty|123456|letmein|welcome|111111|000000)").matcher(password.toLowerCase()).find())
+            score -= 25;
+        if (hasSequentialChars(password, 3)) score -= 10;
+        if (isCommonPattern(password)) score -= 15;
 
         return Math.min(Math.max(score, 0), 100);
     }
@@ -331,79 +316,90 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         return password.length() * (Math.log(poolSize) / Math.log(2));
     }
 
-    private String estimateCrackTime(int score, int length) {
-        if (score >= 80) return "Centuries";
-        if (score >= 60) return "Years";
-        if (score >= 40) return "Months";
-        if (score >= 20) return "Days";
-        return "Hours";
+    private String estimateCrackTime(String password) {
+        double entropy = calculateEntropy(password);
+
+        // More realistic crack time estimation
+        if (entropy < 28) return "Instantly";
+        if (entropy < 35) return "Seconds";
+        if (entropy < 45) return "Minutes";
+        if (entropy < 55) return "Hours";
+        if (entropy < 65) return "Days";
+        if (entropy < 75) return "Weeks";
+        if (entropy < 85) return "Months";
+        if (entropy < 95) return "Years";
+        return "Decades";
     }
 
     private String generateDetailedFeedback(String password) {
         StringBuilder feedback = new StringBuilder();
-        int issues = 0;
 
         // Length analysis
         if (password.length() < 8) {
-            feedback.append("❌ Too short (minimum 8 characters)\n");
-            issues++;
+            feedback.append("• CRITICAL: Too short (minimum 8 characters required)\n");
         } else if (password.length() < 12) {
-            feedback.append("⚠️ Consider longer password (12+ characters)\n");
+            feedback.append("• Good: Minimum length achieved\n");
+            feedback.append("• Suggestion: Use 12+ characters for better security\n");
         } else {
-            feedback.append("✅ Good length\n");
+            feedback.append("• Excellent: Strong length\n");
         }
 
         // Character type analysis
-        feedback.append(Pattern.compile("[a-z]").matcher(password).find() ? "✅ Lowercase letters\n" : "❌ Missing lowercase letters\n");
-        feedback.append(Pattern.compile("[A-Z]").matcher(password).find() ? "✅ Uppercase letters\n" : "❌ Missing uppercase letters\n");
-        feedback.append(Pattern.compile("[0-9]").matcher(password).find() ? "✅ Numbers\n" : "❌ Missing numbers\n");
-        feedback.append(Pattern.compile("[^a-zA-Z0-9]").matcher(password).find() ? "✅ Special characters\n" : "❌ Missing special characters\n");
+        boolean hasLower = Pattern.compile("[a-z]").matcher(password).find();
+        boolean hasUpper = Pattern.compile("[A-Z]").matcher(password).find();
+        boolean hasDigit = Pattern.compile("[0-9]").matcher(password).find();
+        boolean hasSpecial = Pattern.compile("[^a-zA-Z0-9]").matcher(password).find();
+
+        feedback.append(hasLower ? "• Contains lowercase letters\n" : "• Missing lowercase letters\n");
+        feedback.append(hasUpper ? "• Contains uppercase letters\n" : "• Missing uppercase letters\n");
+        feedback.append(hasDigit ? "• Contains numbers\n" : "• Missing numbers\n");
+        feedback.append(hasSpecial ? "• Contains special characters\n" : "• Missing special characters\n");
 
         // Pattern analysis
         if (Pattern.compile("(.)\\1{2,}").matcher(password).find()) {
-            feedback.append("⚠️ Repeated characters detected\n");
-            issues++;
+            feedback.append("• Warning: Repeated character patterns detected\n");
         }
         if (hasSequentialChars(password, 3)) {
-            feedback.append("⚠️ Sequential patterns detected\n");
-            issues++;
+            feedback.append("• Warning: Sequential patterns (abc, 123, etc.)\n");
         }
         if (isCommonPattern(password)) {
-            feedback.append("❌ Common pattern detected\n");
-            issues++;
+            feedback.append("• CRITICAL: Common dictionary word detected\n");
         }
 
         // Entropy information
         double entropy = calculateEntropy(password);
         feedback.append(String.format("• Entropy: %.1f bits\n", entropy));
 
-        if (entropy < 40) feedback.append("⚠️ Low entropy - easily guessable\n");
-        else if (entropy < 60) feedback.append("✅ Moderate entropy\n");
-        else feedback.append("✅ High entropy - very secure\n");
+        if (entropy < 40) feedback.append("• Security: Low - easily crackable\n");
+        else if (entropy < 60) feedback.append("• Security: Moderate\n");
+        else if (entropy < 80) feedback.append("• Security: Good\n");
+        else feedback.append("• Security: Excellent\n");
 
         return feedback.toString();
     }
 
     private void generateStrongPassword() {
-        String[] patterns = {
-                "LLLLllllddss", "LLLLlllddsss", "LLLLllldddss", "LLLLllldddsss"
-        };
-        Random random = new Random();
-        String pattern = patterns[random.nextInt(patterns.length)];
-
-        StringBuilder password = new StringBuilder();
         String upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
         String lower = "abcdefghjkmnpqrstuvwxyz";
         String digits = "23456789";
         String special = "!@#$%&*+-=?";
 
-        for (char c : pattern.toCharArray()) {
-            switch (c) {
-                case 'L': password.append(upper.charAt(random.nextInt(upper.length()))); break;
-                case 'l': password.append(lower.charAt(random.nextInt(lower.length()))); break;
-                case 'd': password.append(digits.charAt(random.nextInt(digits.length()))); break;
-                case 's': password.append(special.charAt(random.nextInt(special.length()))); break;
-            }
+        Random random = new Random();
+        StringBuilder password = new StringBuilder();
+
+        // Generate 12-16 character password
+        int length = 12 + random.nextInt(5);
+
+        // Ensure at least one of each type
+        password.append(upper.charAt(random.nextInt(upper.length())));
+        password.append(lower.charAt(random.nextInt(lower.length())));
+        password.append(digits.charAt(random.nextInt(digits.length())));
+        password.append(special.charAt(random.nextInt(special.length())));
+
+        // Fill remaining characters
+        String allChars = upper + lower + digits + special;
+        for (int i = 4; i < length; i++) {
+            password.append(allChars.charAt(random.nextInt(allChars.length())));
         }
 
         // Shuffle the password
@@ -426,31 +422,33 @@ class EnhancedPasswordCheckerPanel extends JPanel {
             return;
         }
 
-        // Simulate breach check (in real implementation, use HIBP API)
         new Thread(() -> {
             try {
                 checkBreachBtn.setEnabled(false);
                 checkBreachBtn.setText("Checking...");
 
-                // Simulate API call
-                Thread.sleep(2000);
+                Thread.sleep(1500);
 
                 SwingUtilities.invokeLater(() -> {
-                    boolean isBreached = Math.random() < 0.3; // 30% chance for demo
+                    // More realistic breach detection
+                    boolean isBreached = isPasswordBreached(password);
                     if (isBreached) {
                         JOptionPane.showMessageDialog(this,
-                                "⚠️ This password has been found in data breaches!\n\n" +
-                                        "It's recommended to change this password immediately.",
+                                "SECURITY ALERT: This password has been compromised in data breaches!\n\n" +
+                                        "This password appears in known breach databases.\n" +
+                                        "Immediate password change is strongly recommended.",
                                 "Password Breach Detected",
                                 JOptionPane.WARNING_MESSAGE);
                     } else {
                         JOptionPane.showMessageDialog(this,
-                                "✅ No known breaches found for this password.",
+                                "No known breaches found for this password.\n\n" +
+                                        "Note: This check simulates breach database lookup.\n" +
+                                        "For real-world protection, use unique passwords for each service.",
                                 "Breach Check Complete",
                                 JOptionPane.INFORMATION_MESSAGE);
                     }
                     checkBreachBtn.setEnabled(true);
-                    checkBreachBtn.setText("🔍 Check Breach");
+                    checkBreachBtn.setText("Check Data Breaches");
                 });
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -458,9 +456,36 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         }).start();
     }
 
+    private boolean isPasswordBreached(String password) {
+        // Check against common breached passwords
+        String[] breachedPasswords = {
+                "password", "123456", "12345678", "1234", "qwerty", "12345",
+                "dragon", "baseball", "football", "letmein", "monkey", "abc123",
+                "mustang", "michael", "shadow", "master", "jennifer", "111111",
+                "2000", "jordan", "superman", "harley", "1234567", "freedom",
+                "admin", "welcome", "passw0rd", "password1", "123123", "hello"
+        };
+
+        String lowerPassword = password.toLowerCase();
+        for (String breached : breachedPasswords) {
+            if (lowerPassword.equals(breached)) {
+                return true;
+            }
+        }
+
+        // Check for very weak patterns
+        if (password.length() < 6) return true;
+        if (Pattern.compile("^[0-9]+$").matcher(password).find()) return true;
+
+        return false;
+    }
+
     private void savePasswordToHistory() {
         String password = new String(passwordField.getPassword());
-        if (password.isEmpty()) return;
+        if (password.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No password to save", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
         String masked = password.substring(0, Math.min(2, password.length())) +
                 "****" +
@@ -472,8 +497,21 @@ class EnhancedPasswordCheckerPanel extends JPanel {
     }
 
     private void clearHistory() {
-        passwordHistory.clear();
-        updateHistoryCombo();
+        if (passwordHistory.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "History is already empty", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Clear all password history?",
+                "Confirm Clear",
+                JOptionPane.YES_NO_OPTION);
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            passwordHistory.clear();
+            updateHistoryCombo();
+            JOptionPane.showMessageDialog(this, "History cleared", "Success", JOptionPane.INFORMATION_MESSAGE);
+        }
     }
 
     private void updateHistoryCombo() {
@@ -484,7 +522,7 @@ class EnhancedPasswordCheckerPanel extends JPanel {
         }
     }
 
-    // Helper methods (keep from previous implementation)
+    // Helper methods
     private boolean hasSequentialChars(String password, int sequenceLength) {
         password = password.toLowerCase();
         for (int i = 0; i <= password.length() - sequenceLength; i++) {
@@ -495,30 +533,25 @@ class EnhancedPasswordCheckerPanel extends JPanel {
     }
 
     private boolean isSequential(String segment) {
-        boolean lettersSequential = true;
+        boolean ascending = true;
+        boolean descending = true;
+
         for (int i = 1; i < segment.length(); i++) {
             if (segment.charAt(i) - segment.charAt(i-1) != 1) {
-                lettersSequential = false;
-                break;
+                ascending = false;
+            }
+            if (segment.charAt(i-1) - segment.charAt(i) != 1) {
+                descending = false;
             }
         }
 
-        boolean numbersSequential = true;
-        for (int i = 1; i < segment.length(); i++) {
-            if (!Character.isDigit(segment.charAt(i)) ||
-                    !Character.isDigit(segment.charAt(i-1)) ||
-                    segment.charAt(i) - segment.charAt(i-1) != 1) {
-                numbersSequential = false;
-                break;
-            }
-        }
-
-        return lettersSequential || numbersSequential;
+        return ascending || descending;
     }
 
     private boolean isCommonPattern(String password) {
         String[] commonPatterns = {
-                "password", "123456", "qwerty", "admin", "welcome", "letmein", "monkey", "dragon"
+                "password", "admin", "welcome", "letmein", "monkey", "dragon",
+                "master", "qwerty", "baseball", "football", "mustang", "shadow"
         };
         String lower = password.toLowerCase();
         for (String pattern : commonPatterns) {

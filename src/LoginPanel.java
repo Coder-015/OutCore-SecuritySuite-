@@ -2,10 +2,7 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import java.io.File;
-import java.io.IOException;
+import java.util.Random;
 
 public class LoginPanel extends JPanel {
     private CardLayout cardLayout;
@@ -14,7 +11,7 @@ public class LoginPanel extends JPanel {
     private JPasswordField loginPassword, signupPassword, confirmPassword;
     private JCheckBox showPassword;
     private SecuritySuite mainApp;
-    private ImageIcon backgroundGif; // Changed to ImageIcon for animated GIF support
+    private Image backgroundImage;
 
     // Colors
     private final Color PRIMARY_COLOR = new Color(41, 128, 185);
@@ -25,84 +22,29 @@ public class LoginPanel extends JPanel {
 
     public LoginPanel(SecuritySuite mainApp) {
         this.mainApp = mainApp;
-        loadBackgroundImage(); // Load the background image
+        loadBackgroundImage();
         initializeUI();
     }
 
-    // Modified method to load animated GIF or video background
     private void loadBackgroundImage() {
         try {
-            // Try multiple locations for the background file
-            
-            // Method 1: Try from resources folder (src/background.gif)
-            java.net.URL resourceUrl = getClass().getResource("/background.gif");
-            if (resourceUrl != null) {
-                backgroundGif = new ImageIcon(resourceUrl);
-                System.out.println("✓ Background loaded from resources");
-                return;
+            java.net.URL imageURL = getClass().getResource("/background.gif");
+            if (imageURL != null) {
+                backgroundImage = new ImageIcon(imageURL).getImage();
+            } else {
+                backgroundImage = null;
             }
-            
-            // Method 2: Try from project root
-            File gifFile = new File("background.gif");
-            if (gifFile.exists()) {
-                backgroundGif = new ImageIcon(gifFile.getAbsolutePath());
-                System.out.println("✓ Background loaded from project root");
-                return;
-            }
-            
-            // Method 3: Try from src folder
-            gifFile = new File("src/background.gif");
-            if (gifFile.exists()) {
-                backgroundGif = new ImageIcon(gifFile.getAbsolutePath());
-                System.out.println("✓ Background loaded from src folder");
-                return;
-            }
-            
-            // Method 4: Let user choose the file
-            System.out.println("⚠ Background file not found. Opening file chooser...");
-            JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle("Select Background Image/GIF");
-            chooser.setFileFilter(new javax.swing.filechooser.FileFilter() {
-                public boolean accept(File f) {
-                    return f.isDirectory() || 
-                           f.getName().toLowerCase().endsWith(".gif") ||
-                           f.getName().toLowerCase().endsWith(".jpg") ||
-                           f.getName().toLowerCase().endsWith(".png");
-                }
-                public String getDescription() {
-                    return "Image files (*.gif, *.jpg, *.png)";
-                }
-            });
-            
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                backgroundGif = new ImageIcon(chooser.getSelectedFile().getAbsolutePath());
-                System.out.println("✓ Background loaded from: " + chooser.getSelectedFile().getName());
-                return;
-            }
-            
-            // No background found
-            System.out.println("✗ No background image loaded. Using solid color.");
-            backgroundGif = null;
-            
         } catch (Exception e) {
-            System.err.println("✗ Error loading background: " + e.getMessage());
-            e.printStackTrace();
-            backgroundGif = null;
+            backgroundImage = null;
         }
     }
 
-    // Override paintComponent to draw the animated background
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (backgroundGif != null) {
+        if (backgroundImage != null) {
             Graphics2D g2d = (Graphics2D) g;
-            // Enable anti-aliasing for better image quality
-            g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, 
-                               RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            
-            // Draw the animated GIF scaled to fit the panel
-            g2d.drawImage(backgroundGif.getImage(), 0, 0, getWidth(), getHeight(), this);
+            g2d.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
         }
     }
 
@@ -112,9 +54,8 @@ public class LoginPanel extends JPanel {
 
         cardLayout = new CardLayout();
         mainCardPanel = new JPanel(cardLayout);
-        mainCardPanel.setOpaque(false); // Make transparent to show background
+        mainCardPanel.setOpaque(false);
 
-        // Create panels
         mainCardPanel.add(createWelcomePanel(), "welcome");
         mainCardPanel.add(createLoginPanel(), "login");
         mainCardPanel.add(createSignupPanel(), "signup");
@@ -139,85 +80,77 @@ public class LoginPanel extends JPanel {
         return header;
     }
 
-private JPanel createWelcomePanel() {
-    JPanel panel = new JPanel(new GridBagLayout());
-    panel.setOpaque(false); // Make transparent to show background
-    panel.setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
+    private JPanel createWelcomePanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
 
-    // Content panel
-    JPanel contentPanel = new JPanel();
-    contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
-    contentPanel.setOpaque(false); // Make transparent
+        JPanel contentPanel = new JPanel();
+        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+        contentPanel.setOpaque(false);
 
-    // Welcome message
-    JLabel welcomeLabel = new JLabel("Welcome to OutCore");
-    welcomeLabel.setFont(new Font("Segoe UI", Font.BOLD, 32));
-    welcomeLabel.setForeground(PRIMARY_COLOR);
-    welcomeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel welcomeLabel = new JLabel("Welcome to OutCore");
+        welcomeLabel.setFont(new Font("Segoe UI", Font.BOLD, 32));
+        welcomeLabel.setForeground(PRIMARY_COLOR);
+        welcomeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-    JLabel subtitle = new JLabel("Your All-in-One Security Solution");
-    subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 18));
-    subtitle.setForeground(Color.GRAY);
-    subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel subtitle = new JLabel("Your Security Solution");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 18));
+        subtitle.setForeground(Color.GRAY);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-    // Features list
-    JPanel featuresPanel = createCardPanel(CARD_COLOR);
-    featuresPanel.setLayout(new BoxLayout(featuresPanel, BoxLayout.Y_AXIS));
-    featuresPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPanel featuresPanel = createCardPanel(CARD_COLOR);
+        featuresPanel.setLayout(new BoxLayout(featuresPanel, BoxLayout.Y_AXIS));
+        featuresPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-    String[] features = {
-            " Advanced Password Strength Checker",
-            " Comprehensive Network Scanner",
-            " Secure File Encryption with AES",
-            " Real-time Security Analysis", 
-            " Enterprise-grade Protection"
-    };
+        String[] features = {
+                "Password Strength Checker",
+                "Network Scanner",
+                "File Encryption",
+                "Security Analytics"
+        };
 
-    for (String feature : features) {
-        JLabel featureLabel = new JLabel(feature);
-        featureLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        featureLabel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
-        featuresPanel.add(featureLabel);
+        for (String feature : features) {
+            JLabel featureLabel = new JLabel("• " + feature);
+            featureLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+            featureLabel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+            featuresPanel.add(featureLabel);
+        }
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        buttonPanel.setOpaque(false);
+        buttonPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JButton loginBtn = createStyledButton("Login", SECONDARY_COLOR, 150, 45);
+        JButton signupBtn = createStyledButton("Sign Up", ACCENT_COLOR, 150, 45);
+
+        loginBtn.addActionListener(e -> showLoginPanel());
+        signupBtn.addActionListener(e -> showSignupPanel());
+
+        buttonPanel.add(loginBtn);
+        buttonPanel.add(signupBtn);
+
+        contentPanel.add(welcomeLabel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        contentPanel.add(subtitle);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        contentPanel.add(featuresPanel);
+        contentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
+        contentPanel.add(buttonPanel);
+
+        panel.add(contentPanel);
+        return panel;
     }
-
-    // Button panel
-    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
-    buttonPanel.setOpaque(false);
-    buttonPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-    JButton loginBtn = createStyledButton("Login", SECONDARY_COLOR, 150, 45);
-    JButton signupBtn = createStyledButton("Sign Up", ACCENT_COLOR, 150, 45);
-
-    loginBtn.addActionListener(e -> showLoginPanel());
-    signupBtn.addActionListener(e -> showSignupPanel());
-
-    buttonPanel.add(loginBtn);
-    buttonPanel.add(signupBtn);
-
-    // Add components
-    contentPanel.add(welcomeLabel);
-    contentPanel.add(Box.createRigidArea(new Dimension(0, 10)));
-    contentPanel.add(subtitle);
-    contentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-    contentPanel.add(featuresPanel);
-    contentPanel.add(Box.createRigidArea(new Dimension(0, 30)));
-    contentPanel.add(buttonPanel);
-
-    panel.add(contentPanel);
-    return panel;
-}
 
     private JPanel createLoginPanel() {
         JPanel panel = createCardPanel(CARD_COLOR);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
-        // Title
         JLabel title = new JLabel("Login to Your Account");
         title.setFont(new Font("Segoe UI", Font.BOLD, 24));
         title.setForeground(PRIMARY_COLOR);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Form panel
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new GridLayout(3, 2, 10, 15));
         formPanel.setOpaque(false);
@@ -247,7 +180,6 @@ private JPanel createWelcomePanel() {
         formPanel.add(empty);
         formPanel.add(showPassword);
 
-        // Button panel
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         buttonPanel.setOpaque(false);
 
@@ -257,13 +189,11 @@ private JPanel createWelcomePanel() {
         loginBtn.addActionListener(e -> performLogin());
         backBtn.addActionListener(e -> showWelcomePanel());
 
-        // Enter key listener for login
         loginPassword.addActionListener(e -> performLogin());
 
         buttonPanel.add(backBtn);
         buttonPanel.add(loginBtn);
 
-        // Add components
         panel.add(Box.createRigidArea(new Dimension(0, 20)));
         panel.add(title);
         panel.add(Box.createRigidArea(new Dimension(0, 30)));
@@ -279,13 +209,11 @@ private JPanel createWelcomePanel() {
         JPanel panel = createCardPanel(CARD_COLOR);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
-        // Title
         JLabel title = new JLabel("Create New Account");
         title.setFont(new Font("Segoe UI", Font.BOLD, 24));
         title.setForeground(PRIMARY_COLOR);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Form panel
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new GridLayout(4, 2, 10, 15));
         formPanel.setOpaque(false);
@@ -324,7 +252,6 @@ private JPanel createWelcomePanel() {
         formPanel.add(empty);
         formPanel.add(showSignupPassword);
 
-        // Button panel
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         buttonPanel.setOpaque(false);
 
@@ -337,7 +264,6 @@ private JPanel createWelcomePanel() {
         buttonPanel.add(backBtn);
         buttonPanel.add(signupBtn);
 
-        // Add components
         panel.add(Box.createRigidArea(new Dimension(0, 20)));
         panel.add(title);
         panel.add(Box.createRigidArea(new Dimension(0, 30)));
@@ -358,6 +284,18 @@ private JPanel createWelcomePanel() {
         button.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
         button.setFocusPainted(false);
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                button.setBackground(color.brighter());
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                button.setBackground(color);
+            }
+        });
 
         return button;
     }
